@@ -146,3 +146,85 @@ func TestPlatformDefaultVoiceKeyRemainsRightAltOnWindows(t *testing.T) {
 		t.Fatalf("platform_default=%#x want %#x", key, vkRightAlt)
 	}
 }
+
+func TestParseVoiceKeysSupportsSingleAndChordHotkeys(t *testing.T) {
+	tests := map[string][]uint16{
+		"platform_default": {vkRightAlt},
+		"right_alt":        {vkRightAlt},
+		"left_alt":         {vkLeftAlt},
+		"ctrl+alt+space":   {vkControl, vkAlt, vkSpace},
+		"Ctrl+Shift+F9":    {vkControl, vkShift, vkF1 + 8},
+	}
+	for input, want := range tests {
+		got, err := parseVoiceKeys(input)
+		if err != nil {
+			t.Fatalf("parseVoiceKeys(%q): %v", input, err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("parseVoiceKeys(%q)=%v want %v", input, got, want)
+		}
+	}
+	for _, invalid := range []string{"", "ctrl+", "+space", "ctrl+unknown"} {
+		if _, err := parseVoiceKeys(invalid); err == nil {
+			t.Errorf("parseVoiceKeys(%q) succeeded, want error", invalid)
+		}
+	}
+}
+
+func TestVoiceChordPressRollbackAndReleaseOrder(t *testing.T) {
+	t.Run("press rolls back earlier keys on failure", func(t *testing.T) {
+		var events []postedKeyEvent
+		spaceErr := errors.New("space down failed")
+		altReleaseErr := errors.New("alt release failed")
+		err := pressKeysWith(func(key uint16, down bool) error {
+			events = append(events, postedKeyEvent{key: key, down: down})
+			if key == vkSpace && down {
+				return spaceErr
+			}
+			if key == vkAlt && !down {
+				return altReleaseErr
+			}
+			return nil
+		}, vkControl, vkAlt, vkSpace)
+		if !errors.Is(err, spaceErr) || !errors.Is(err, altReleaseErr) {
+			t.Fatalf("err=%v want both %v and %v", err, spaceErr, altReleaseErr)
+		}
+		want := []postedKeyEvent{
+			{key: vkControl, down: true},
+			{key: vkAlt, down: true},
+			{key: vkSpace, down: true},
+			{key: vkAlt, down: false},
+			{key: vkControl, down: false},
+		}
+		if !reflect.DeepEqual(events, want) {
+			t.Fatalf("events=%+v want %+v", events, want)
+		}
+	})
+
+	t.Run("release runs in reverse order and preserves all errors", func(t *testing.T) {
+		var events []postedKeyEvent
+		spaceErr := errors.New("space up failed")
+		ctrlErr := errors.New("ctrl up failed")
+		err := releaseKeysWith(func(key uint16, down bool) error {
+			events = append(events, postedKeyEvent{key: key, down: down})
+			if key == vkSpace {
+				return spaceErr
+			}
+			if key == vkControl {
+				return ctrlErr
+			}
+			return nil
+		}, vkControl, vkAlt, vkSpace)
+		if !errors.Is(err, spaceErr) || !errors.Is(err, ctrlErr) {
+			t.Fatalf("err=%v want both %v and %v", err, spaceErr, ctrlErr)
+		}
+		want := []postedKeyEvent{
+			{key: vkSpace, down: false},
+			{key: vkAlt, down: false},
+			{key: vkControl, down: false},
+		}
+		if !reflect.DeepEqual(events, want) {
+			t.Fatalf("events=%+v want %+v", events, want)
+		}
+	})
+}

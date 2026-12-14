@@ -3,6 +3,7 @@ package winplatform
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 	"unsafe"
@@ -30,6 +31,7 @@ const (
 	vkControl            = 0x11
 	vkAlt                = 0x12
 	vkEscape             = 0x1B
+	vkSpace              = 0x20
 	vkBackspace          = 0x08
 	vkEnter              = 0x0D
 	vkPageUp             = 0x21
@@ -39,6 +41,8 @@ const (
 	vkRight              = 0x27
 	vkDown               = 0x28
 	vkTab                = 0x09
+	vkLeftWin            = 0x5B
+	vkF1                 = 0x70
 	vkLeftAlt            = 0xA4
 	vkRightAlt           = 0xA5
 	vkOEM3               = 0xC0
@@ -93,18 +97,18 @@ var (
 )
 
 type Desktop struct {
-	voiceVirtualKey uint16
+	voiceKeys       []uint16
 	windowSwitching bool
 }
 
 var _ desktop.Driver = (*Desktop)(nil)
 
 func NewDesktop(voiceKey string) (*Desktop, error) {
-	key, err := virtualKey(voiceKey)
+	keys, err := parseVoiceKeys(voiceKey)
 	if err != nil {
 		return nil, err
 	}
-	return &Desktop{voiceVirtualKey: key}, nil
+	return &Desktop{voiceKeys: keys}, nil
 }
 
 func (d *Desktop) MovePointer(dx, dy int) error {
@@ -176,20 +180,63 @@ func (d *Desktop) CommitWindowSwitch() error {
 }
 
 func (d *Desktop) Voice(event desktop.VoiceEvent) error {
+	if len(d.voiceKeys) > 1 {
+		return voiceChord(d.voiceKeys, event)
+	}
+	voiceVirtualKey := d.voiceKeys[0]
 	switch event {
 	case desktop.VoiceTap:
-		if err := physicalKeyEvent(d.voiceVirtualKey, true); err != nil {
+		if err := physicalKeyEvent(voiceVirtualKey, true); err != nil {
 			return err
 		}
 		time.Sleep(55 * time.Millisecond)
-		return physicalKeyEvent(d.voiceVirtualKey, false)
+		return physicalKeyEvent(voiceVirtualKey, false)
 	case desktop.VoiceDown:
-		return physicalKeyEvent(d.voiceVirtualKey, true)
+		return physicalKeyEvent(voiceVirtualKey, true)
 	case desktop.VoiceUp:
-		return physicalKeyEvent(d.voiceVirtualKey, false)
+		return physicalKeyEvent(voiceVirtualKey, false)
 	default:
 		return fmt.Errorf("unsupported Windows voice event %q", event)
 	}
+}
+
+func voiceChord(keys []uint16, event desktop.VoiceEvent) error {
+	switch event {
+	case desktop.VoiceTap:
+		return tapHotkey(keys...)
+	case desktop.VoiceDown:
+		return pressKeysWith(keyEvent, keys...)
+	case desktop.VoiceUp:
+		return releaseKeysWith(keyEvent, keys...)
+	default:
+		return fmt.Errorf("unsupported Windows voice event %q", event)
+	}
+}
+
+func pressKeysWith(post keyEventPoster, keys ...uint16) (resultErr error) {
+	pressed := make([]uint16, 0, len(keys))
+	for _, key := range keys {
+		if err := post(key, true); err != nil {
+			resultErr = err
+			for index := len(pressed) - 1; index >= 0; index-- {
+				if releaseErr := post(pressed[index], false); releaseErr != nil {
+					resultErr = errors.Join(resultErr, fmt.Errorf("release key 0x%02X: %w", pressed[index], releaseErr))
+				}
+			}
+			return resultErr
+		}
+		pressed = append(pressed, key)
+	}
+	return nil
+}
+
+func releaseKeysWith(post keyEventPoster, keys ...uint16) (resultErr error) {
+	for index := len(keys) - 1; index >= 0; index-- {
+		if err := post(keys[index], false); err != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("release key 0x%02X: %w", keys[index], err))
+		}
+	}
+	return resultErr
 }
 
 func (d *Desktop) Media(key desktop.MediaKey) error {
@@ -330,6 +377,68 @@ func physicalKeyEvent(virtualKey uint16, down bool) error {
 		mapped &= 0xFF
 	}
 	return sendKeyboard(keyboardInputData{Scan: uint16(mapped), Flags: flags})
+}
+
+func parseVoiceKeys(name string) ([]uint16, error) {
+	trimmed := strings.TrimSpace(name)
+	if !strings.Contains(trimmed, "+") {
+		key, err := virtualKey(trimmed)
+		if err != nil {
+			return nil, err
+		}
+		return []uint16{key}, nil
+	}
+	parts := strings.Split(trimmed, "+")
+	if len(parts) < 2 {
+		return nil, fmt.Errorf("unsupported Windows voice_key %q", name)
+	}
+	keys := make([]uint16, 0, len(parts))
+	for _, part := range parts {
+		key, err := voiceChordKey(strings.TrimSpace(part))
+		if err != nil {
+			return nil, fmt.Errorf("unsupported Windows voice_key %q: %w", name, err)
+		}
+		keys = append(keys, key)
+	}
+	return keys, nil
+}
+
+func voiceChordKey(token string) (uint16, error) {
+	lower := strings.ToLower(token)
+	switch lower {
+	case "ctrl", "control":
+		return vkControl, nil
+	case "alt", "option":
+		return vkAlt, nil
+	case "shift":
+		return vkShift, nil
+	case "win", "meta", "super", "cmd", "command":
+		return vkLeftWin, nil
+	case "space":
+		return vkSpace, nil
+	case "enter", "return":
+		return vkEnter, nil
+	case "tab":
+		return vkTab, nil
+	case "esc", "escape":
+		return vkEscape, nil
+	}
+	if len(lower) == 1 {
+		ch := lower[0]
+		if ch >= 'a' && ch <= 'z' {
+			return uint16(ch - 'a' + 'A'), nil
+		}
+		if ch >= '0' && ch <= '9' {
+			return uint16(ch), nil
+		}
+	}
+	if strings.HasPrefix(lower, "f") && len(lower) > 1 {
+		num, err := strconv.Atoi(lower[1:])
+		if err == nil && num >= 1 && num <= 24 {
+			return uint16(vkF1 + num - 1), nil
+		}
+	}
+	return 0, fmt.Errorf("unknown chord token %q", token)
 }
 
 func virtualKey(name string) (uint16, error) {
