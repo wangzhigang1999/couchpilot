@@ -164,6 +164,12 @@ trace described above. This setting never enables network upload.
 on Windows. Explicit `right_alt` and `left_alt` remain available on both
 platforms; macOS also accepts `fn`.
 
+On Windows, Y can also send a keyboard shortcut. If your dictation app
+already uses Ctrl+Alt+Space, set `"voice_key": "ctrl+alt+space"` at the top
+level of your active `config.json`, not inside `bindings`. Restart CouchPilot
+after saving. To switch back to the default or share the file with macOS,
+use `"voice_key": "platform_default"`.
+
 `voice_submit_min_delay_seconds` is the minimum pause after `Y` before `A` can submit; it defaults to two seconds because CouchPilot triggers the operating system's voice input but does not receive microphone or VAD events. An earlier `A` press is ignored instead of clicking or sending. `voice_submit_timeout_seconds` controls how long the global voice-submit state remains armed. Moving the pointer, changing apps, pressing another control, submitting, or reaching the timeout restores A to its normal mouse action. Codex additionally lets unmodified `B` delete one character or repeat while held. `RT+A` sends Enter immediately in every app, while `RT+B` always performs only one Backspace per press.
 
 Bindings are optional overrides grouped by foreground-app profile. `app_profiles` controls which executable selects each profile; matching is case-insensitive, list items are alternatives, and `process_names` plus `path_contains` can disambiguate executables with the same name. Earlier rules win.

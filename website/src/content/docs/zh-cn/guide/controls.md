@@ -13,7 +13,7 @@ sidebar:
 | <kbd>右摇杆</kbd> | 滚动页面 | 上下滚动 |
 | <kbd>A</kbd> | 鼠标左键 | 按住可拖拽、框选 |
 | <kbd>X</kbd> | 鼠标右键 | 按住可右键拖拽 |
-| <kbd>Y</kbd> | 语音输入 | 轻击物理右 Alt |
+| <kbd>Y</kbd> | 语音输入 | Windows 默认用右 Alt，macOS 默认用 Fn |
 | <kbd>Y</kbd>，然后 <kbd>A</kbd> | 模拟回车 | 所有 App 都可用 |
 | <kbd>十字键</kbd> | 方向键 | ↑ ↓ ← → |
 | <kbd>LT</kbd> | 精准移动 | 降低鼠标速度 |
@@ -29,6 +29,14 @@ sidebar:
 :::tip[按住才能拖拽]
 按住 A，再移动左摇杆，就像一直按住鼠标左键一样，可以框选文字、拖动窗口或选择一片区域。
 :::
+
+## 给 Y 设置语音快捷键
+
+在 Windows 上，先用键盘试一下语音软件的快捷键。如果按 Ctrl+Alt+Space 能启动听写，就在当前使用的 `config.json` 最外层设置 `"voice_key": "ctrl+alt+space"`，保留 `bindings` 和其他设置。保存后重启 CouchPilot，点进输入框，按 <kbd>Y</kbd> 试一下。
+
+如果用的是其他快捷键，按按键顺序用 `+` 连接，修饰键写在前面。可以用 `ctrl`、`alt`、`shift`、`win` 搭配字母（A–Z）、数字（0–9）、F1–F24、`space`、`enter`、`tab` 或 `esc`。组合键里用 `alt`，不要用单键名称 `right_alt`。
+
+macOS 的语音快捷键只支持单键。两个平台都可以把配置改回 `"voice_key": "platform_default"`，重启 CouchPilot 后恢复默认值。
 
 ## 所有 App 都能语音后回车
 
