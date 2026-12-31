@@ -13,7 +13,7 @@ These controls work in every app. An app profile overrides only the controls exp
 | <kbd>Right stick</kbd> | Scroll | Vertical scrolling |
 | <kbd>A</kbd> | Left mouse button | Hold to drag or select |
 | <kbd>X</kbd> | Right mouse button | Hold for right-button drag |
-| <kbd>Y</kbd> | Voice input | Taps physical right Alt |
+| <kbd>Y</kbd> | Voice input | Right Alt on Windows, Fn on macOS by default |
 | <kbd>Y</kbd>, then <kbd>A</kbd> | Press Enter | Available in every app |
 | <kbd>D-pad</kbd> | Arrow keys | Up, down, left, right |
 | <kbd>LT</kbd> | Precision movement | Reduces pointer speed |
@@ -29,6 +29,14 @@ These controls work in every app. An app profile overrides only the controls exp
 :::tip[Hold to drag]
 Hold A while moving the left stick. CouchPilot keeps the left mouse button down, so you can select text, move windows, or marquee-select a region.
 :::
+
+## Set the voice shortcut for Y
+
+On Windows, try your dictation shortcut on the keyboard first. If Ctrl+Alt+Space starts dictation, set `"voice_key": "ctrl+alt+space"` at the top level of your active `config.json`. Keep your other settings, including `bindings`, unchanged. Restart CouchPilot, focus a text field, and press <kbd>Y</kbd> to try it.
+
+For a different shortcut, join keys with `+` in press order, modifiers first. Use `ctrl`, `alt`, `shift` or `win` with a letter (A–Z), digit (0–9), F1–F24, `space`, `enter`, `tab` or `esc`. Use `alt` in a combination, not the single-key name `right_alt`.
+
+macOS accepts single keys only. To restore the default on either platform, set `"voice_key": "platform_default"` and restart CouchPilot.
 
 ## Voice submit in every app
 

@@ -18,7 +18,7 @@ Task switching, the command menu, the terminal, and the complete voice-to-send f
 | <kbd>L3</kbd> | Command menu | Ctrl + K |
 | <kbd>R3</kbd> | Open terminal | Ctrl + ` |
 | <kbd>X</kbd> | Right mouse button | Does not send Escape |
-| <kbd>Y</kbd>, then <kbd>A</kbd> | Dictate, review, and send | Right Alt, then Enter |
+| <kbd>Y</kbd>, then <kbd>A</kbd> | Dictate, review, and send | Configured voice shortcut, then Enter |
 | After <kbd>Y</kbd>, tap or hold <kbd>B</kbd> | Delete one or keep deleting | Backspace |
 | <kbd>RT</kbd> + <kbd>A</kbd> | Send at any time | Enter |
 

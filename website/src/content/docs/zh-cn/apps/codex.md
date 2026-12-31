@@ -18,7 +18,7 @@ sidebar:
 | <kbd>L3</kbd> | 命令菜单 | Ctrl + K |
 | <kbd>R3</kbd> | 打开终端 | Ctrl + ` |
 | <kbd>X</kbd> | 鼠标右键 | 不发送 Escape |
-| <kbd>Y</kbd>，然后 <kbd>A</kbd> | 语音输入、检查并发送 | 右 Alt，然后 Enter |
+| <kbd>Y</kbd>，然后 <kbd>A</kbd> | 语音输入、检查并发送 | 设定的语音快捷键，然后 Enter |
 | 按过 <kbd>Y</kbd> 后，轻按或按住 <kbd>B</kbd> | 删除一个或连续删除 | Backspace |
 | <kbd>RT</kbd> + <kbd>A</kbd> | 随时发送 | Enter |
 
