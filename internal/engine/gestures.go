@@ -74,10 +74,13 @@ func (e *Engine) buttons(state core.State, now time.Time) error {
 			gesture = "voice+a"
 			composeSubmit = true
 		} else if composeActive && noTrigger && gesture == "b" {
-			if _, found := e.resolver.Resolve(profile, "voice+b"); found {
-				gesture = "voice+b"
-				composeEdit = true
-			} else {
+			edit := e.resolver.ResolveDetailed(profile, "voice+b")
+			// Only an unassigned shortcut may fall back to plain B (Back).
+			if edit.Resolution != mapping.BindingUnbound {
+				gesture = edit.Gesture
+			}
+			composeEdit = edit.Resolution == mapping.BindingBound
+			if !composeEdit {
 				e.clearCompose("other_control")
 			}
 		} else if composeActive && (gesture != "y" || !noTrigger) {
