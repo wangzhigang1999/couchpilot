@@ -488,6 +488,33 @@ func TestCodexRTAAlwaysSubmits(t *testing.T) {
 	}
 }
 
+func TestDisabledVoiceBDoesNotNavigateBackAndClearsSubmit(t *testing.T) {
+	settings := defaultOptions()
+	settings.Bindings = map[string]map[string]string{"codex": {"voice+b": ""}}
+	desktop := &fakeDesktop{profile: "codex"}
+	recorder := &fakeTraceRecorder{}
+	controller := New(settings, fakeGamepad{}, desktop, false, nil)
+	controller.SetTraceSink(recorder)
+
+	now := time.Unix(100, 0)
+	for i, button := range []core.Button{core.Y, 0, core.B, core.B, 0, core.A, 0} {
+		if err := controller.Step(core.State{Buttons: button}, 0, now.Add(time.Duration(i)*time.Second)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := []core.Action{core.Action(core.VoiceTap), core.Action(core.MouseLeftDown), core.Action(core.MouseLeftUp)}
+	if !reflect.DeepEqual(desktop.actions, want) {
+		t.Errorf("actions = %v, want %v", desktop.actions, want)
+	}
+	if len(recorder.observations) != 3 {
+		t.Fatalf("want one attempt per press, got %+v", recorder.observations)
+	}
+	b := recorder.observations[1]
+	if b.Gesture != "voice+b" || b.Resolution != trace.Disabled || b.Outcome != trace.NoOutcome {
+		t.Errorf("want disabled voice+b without dispatch, got %+v", b)
+	}
+}
+
 func TestVoiceThenBOutsideCodexUsesNormalBindingAndClearsSubmit(t *testing.T) {
 	desktop := &fakeDesktop{profile: "chrome"}
 	controller := New(defaultOptions(), fakeGamepad{}, desktop, false, nil)

@@ -19,6 +19,10 @@ CouchPilot still never focuses a text field for you: Enter goes only to the cont
 
 This rule concerns A without a trigger. RT+A is an explicit immediate Enter in every app, with no voice delay. It may submit or confirm the focused control, so hold RT only when that is your intent.
 
+## Disabling voice deletion in Codex
+
+Set `"voice+b": ""` under `bindings.codex` to disable deletion after <kbd>Y</kbd>. During voice editing, pressing <kbd>B</kbd> then exits that mode without deleting text or navigating back. The next <kbd>A</kbd> is a normal left click, not Enter. Outside voice editing, B keeps its usual binding.
+
 ## X never stops Codex
 
 In Codex, <kbd>X</kbd> stays the right mouse button and never sends Escape, so it cannot stop a response in progress.
